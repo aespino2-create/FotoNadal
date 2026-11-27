@@ -255,7 +255,9 @@ button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:4
     } else {
       st.textContent = 'Carregant fons de Drive…';
       try {
-        const j = await jsonp(CONFIG.APPS_SCRIPT_URL.trim() + '?key=' + encodeURIComponent(CONFIG.SECRET));
+                const url = CONFIG.APPS_SCRIPT_URL.trim() + '?key=' + encodeURIComponent(CONFIG.SECRET);
+        let j;
+        try { j = await (await fetch(url)).json(); } catch (e1) { j = await jsonp(url); }
         if (j.error) throw new Error(j.error);
         const list = await Promise.all(j.backgrounds.map(async b => ({ name: String(b.name), img: await loadImage(b.data), thumb: b.data })));
         if (!list.length) throw new Error('La carpeta de fons és buida');
