@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotomaton</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festiu, de fira, juganer
+   IDEA: una cabina de fotomaton de fira amb cortines i bombetes
+   PICTURE: el gran cercle de càmera envoltat de bombetes; el fons verd es canvia per un fons de Drive
+   COLOUR and TYPE: vermell cortina, or bombeta, rosa fort d'accent; Bungee + Nunito
+   LAYOUT: cartell a dalt, cercle al centre, fons a triar i botó gran a sota */
+:root{
+  --curtain:#8f1730; --curtain-dark:#4a0815; --deep:#2a0510;
+  --gold:#ffcf4a; --pink:#ff3d7f; --ink:#fff7e8; --mute:#ffd9a8;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{
+  margin:0;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255,207,74,.22), transparent 60%),
+    repeating-linear-gradient(90deg,var(--curtain) 0 28px,var(--curtain-dark) 28px 34px,var(--curtain) 34px 60px);
+}
+.booth{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px 16px 80px}
+.sign{
+  font-family:Bungee,Impact,sans-serif;font-size:clamp(28px,5vw,48px);line-height:1.05;
+  color:var(--gold);text-align:center;margin:0;padding:8px 26px;border-radius:18px;background:var(--curtain-dark);
+  border:4px solid var(--gold);box-shadow:0 0 0 6px var(--curtain-dark),0 10px 30px rgba(0,0,0,.45),inset 0 0 22px rgba(255,207,74,.25);
+  text-shadow:0 3px 0 #b3001f,0 0 18px rgba(255,207,74,.6);
+}
+.sub{margin:0;color:var(--mute);font-weight:800;text-align:center}
+
+/* Cercle de càmera */
+.stage{--size:min(58vh,84vw,700px);position:relative;width:calc(var(--size) + 70px);height:calc(var(--size) + 70px);display:grid;place-items:center}
+.lens{
+  position:relative;width:var(--size);height:var(--size);border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle at 35% 30%,#3a2a3f,#120a14);border:10px solid var(--gold);
+  box-shadow:0 0 0 8px var(--pink),0 0 0 14px var(--curtain-dark),0 20px 50px rgba(0,0,0,.6),inset 0 0 40px rgba(0,0,0,.6);
+}
+.lens canvas,.lens img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14%;color:var(--mute);font-weight:800}
+.placeholder b{display:block;font-family:Bungee,sans-serif;font-weight:400;color:var(--gold);font-size:clamp(18px,3vw,26px);margin-bottom:6px}
+.bulb{position:absolute;width:16px;height:16px;border-radius:50%;background:#7a5a1a;transform:translate(-50%,-50%);box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}
+.bulb.on{background:#fff3b0;box-shadow:0 0 10px 3px var(--gold),0 0 22px 6px rgba(255,207,74,.5)}
+
+.count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
+.count span{
+  font-family:Bungee,Impact,sans-serif;font-size:calc(var(--size) * .45);line-height:1;color:var(--ink);
+  -webkit-text-stroke:6px var(--pink);paint-order:stroke fill;text-shadow:0 8px 0 rgba(0,0,0,.35);
+  animation:pop .9s cubic-bezier(.2,1.6,.4,1) both;
+}
+@keyframes pop{0%{transform:scale(.2) rotate(-12deg);opacity:0}35%{transform:scale(1.1) rotate(4deg);opacity:1}100%{transform:scale(.9);opacity:.85}}
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:60}
+.flash.go{animation:flash .6s ease-out}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+
+/* Tria de fons */
+.strip{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:900px}
+.bgopt{
+  width:64px;height:64px;border-radius:50%;padding:0;cursor:pointer;overflow:hidden;
+  border:4px solid var(--curtain-dark);background:var(--curtain-dark) center/cover;color:var(--gold);
+  font:400 18px Bungee,sans-serif;box-shadow:0 4px 10px rgba(0,0,0,.4);transition:transform .15s;
+}
+.bgopt:hover{transform:scale(1.06)}
+.bgopt.sel{border-color:var(--gold);box-shadow:0 0 0 4px var(--pink),0 4px 14px rgba(0,0,0,.5);transform:scale(1.1)}
+.bgopt:disabled{opacity:.5;cursor:default;transform:none}
+
+/* Botons */
+.controls{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.shutter{
+  width:96px;height:96px;border-radius:50%;border:6px solid var(--ink);cursor:pointer;
+  background:radial-gradient(circle at 40% 35%,#ff7aa6,var(--pink) 55%,#c4005a);
+  box-shadow:0 0 0 6px var(--curtain-dark),0 10px 0 #7d0036,0 16px 30px rgba(0,0,0,.5);
+  font-family:Bungee,sans-serif;font-size:15px;color:var(--ink);transition:transform .12s;
+}
+.shutter:active{transform:translateY(6px);box-shadow:0 0 0 6px var(--curtain-dark),0 4px 0 #7d0036}
+.shutter:disabled{filter:grayscale(.6) brightness(.8);cursor:default}
+.pill{
+  min-height:48px;padding:0 20px;border-radius:999px;border:3px solid var(--gold);cursor:pointer;
+  background:var(--curtain-dark);color:var(--gold);font:800 16px Nunito,sans-serif;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+.pill:hover{background:#2e0410}
+.pill.primary{background:var(--gold);color:var(--curtain-dark);border-color:var(--gold)}
+.pill.primary:hover{background:#ffe08a}
+.pill.big{min-height:64px;padding:0 34px;font-size:22px;font-family:Bungee,sans-serif;font-weight:400}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+.msg{min-height:1.5em;margin:0;text-align:center;color:var(--mute);font-weight:800;max-width:36em}
+.msg.ok{color:#9dffab}.msg.err{color:#ffb3b3}
+.corner{position:fixed;bottom:14px;z-index:20;min-height:44px;font-size:14px}
+.corner.l{left:14px}.corner.r{right:14px}
+
+/* Ajustos ràpids (croma) */
+.panel{
+  position:fixed;right:14px;bottom:70px;z-index:30;width:min(340px,calc(100vw - 28px));
+  background:var(--deep);border:3px solid var(--gold);border-radius:16px;padding:16px 18px;
+  box-shadow:0 16px 40px rgba(0,0,0,.6);font-size:15px;display:grid;gap:12px;
+}
+.panel h2,.sheet h2{margin:0;font:400 20px Bungee,sans-serif;color:var(--gold)}
+.panel label{display:grid;gap:4px;font-weight:800}
+.panel .row{display:flex;align-items:center;gap:10px;font-weight:800}
+.panel input[type=range]{width:100%;accent-color:var(--pink)}
+.panel input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
+.panel .pill{min-height:44px;font-size:15px}
+.panel small{color:var(--mute);font-weight:600}
+
+/* Configuració */
+.config{position:fixed;inset:0;z-index:40;background:rgba(20,2,8,.82);overflow-y:auto;padding:24px 16px}
+.sheet{
+  position:relative;max-width:640px;margin:0 auto;background:var(--deep);border:4px solid var(--gold);
+  border-radius:20px;padding:24px clamp(16px,4vw,32px);display:grid;gap:18px;box-shadow:0 20px 60px rgba(0,0,0,.6);
+}
+.sheet .hint{margin:-8px 0 0;color:var(--mute);font-weight:600;font-size:15px}
+.sheet fieldset{border:2px solid rgba(255,207,74,.35);border-radius:14px;padding:12px 16px 16px;margin:0;display:grid;gap:12px}
+.sheet legend{padding:0 8px;font-weight:800;color:var(--gold)}
+.sheet label{display:grid;gap:4px;font-weight:800;font-size:15px}
+.sheet input,.sheet select{
+  width:100%;min-height:44px;border-radius:10px;border:2px solid #c9a24a;background:var(--ink);color:#2a0510;
+  font:600 16px Nunito,sans-serif;padding:8px 12px;
+}
+.sheet .st{font-weight:700;font-size:14px;color:var(--mute);min-height:1.2em}
+.sheet .st.ok{color:#9dffab}.sheet .st.err{color:#ffb3b3}
+.sheet a.pill{text-decoration:none;justify-self:start}
+.notice{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;background:rgba(255,207,74,.1);border:2px solid var(--gold);border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.45}
+.notice p{margin:0 0 8px}.notice ul{margin:0 0 8px;padding-left:20px}.notice li{margin-bottom:3px}
+.notice .ai{margin:4px 0 0;padding-top:10px;border-top:1px solid rgba(255,207,74,.35)}
+.bang{width:36px;height:36px;border-radius:50%;background:var(--gold);color:var(--curtain-dark);display:grid;place-items:center;font:400 22px Bungee,sans-serif}
+.sheet summary{cursor:pointer;min-height:32px}
+.sheet details label{margin-top:10px}
+.sheet .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.sheet .actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.close{position:absolute;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--gold);font-size:30px;cursor:pointer}
+@media(max-width:560px){.sheet .two{grid-template-columns:1fr}}
+
+/* Visualització */
+.show{
+  position:fixed;inset:0;z-index:50;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(255,207,74,.25), transparent 62%),
+    repeating-linear-gradient(90deg,var(--curtain) 0 28px,var(--curtain-dark) 28px 34px,var(--curtain) 34px 60px);
+}
+.show.idle{cursor:none}
+.showStage{--s:min(84vh,84vw);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--s) + 11vmin);height:calc(var(--s) + 11vmin);display:grid;place-items:center}
+.showLens{
+  position:relative;width:var(--s);height:var(--s);border-radius:50%;overflow:hidden;background:#120a14;
+  border:1.4vmin solid var(--gold);
+  box-shadow:0 0 0 1.1vmin var(--pink),0 0 0 2vmin var(--curtain-dark),0 3vmin 8vmin rgba(0,0,0,.65),inset 0 0 5vmin rgba(0,0,0,.55);
+}
+.showStage .bulb{width:2.4vmin;height:2.4vmin}
+.slide{position:absolute;inset:0;opacity:0;background:var(--img) center/cover no-repeat;will-change:opacity,transform}
+.show[data-t=fos] .slide{transition:opacity 1.2s ease}
+.show[data-t=fos] .slide.in{opacity:1}
+.show[data-t=llisca] .slide{opacity:1;transform:translateX(100%);transition:transform 1s cubic-bezier(.7,0,.3,1)}
+.show[data-t=llisca] .slide.in{transform:none}
+.show[data-t=llisca] .slide.out{transform:translateX(-100%)}
+.show[data-t=zoom] .slide{transition:opacity 1.5s ease}
+.show[data-t=zoom] .slide.in{opacity:1;animation:kb var(--dur,7s) linear forwards}
+.show[data-t=zoom] .slide.out{transform:scale(1.12)}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.12)}}
+.showmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;text-align:center;font:400 clamp(20px,3vw,34px) Bungee,sans-serif;color:var(--gold);z-index:3;width:70%;text-shadow:0 3px 0 #b3001f}
+.showbar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:20px;background:linear-gradient(transparent,rgba(0,0,0,.7));transition:opacity .4s}
+.show.idle .showbar{opacity:0;pointer-events:none}
+.song{position:absolute;left:20px;top:16px;z-index:4;margin:0;font-weight:800;color:var(--mute);font-size:15px;transition:opacity .4s;max-width:60vw}
+.show.idle .song{opacity:0}
+
+.confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:55;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.count span,.flash.go,.confetti{animation:none}.show .slide{transition-duration:.01s!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="booth">
+  <h1 class="sign">Fotomaton!</h1>
+  <p class="sub" id="sub">Tria un fons i prem el botó</p>
+
+  <div class="stage" id="stage">
+    <div class="lens">
+      <canvas id="out"></canvas>
+      <img id="photo" alt="La teva foto" hidden>
+      <div class="placeholder" id="ph"><div><b>Encenent la càmera…</b>Accepta el permís quan el navegador t'ho demani</div></div>
+      <div class="count" id="count"></div>
+    </div>
+  </div>
+
+  <div class="strip" id="strip"></div>
+
+  <div class="controls">
+    <button class="shutter" id="shoot" type="button" aria-label="Fer la foto">FOTO</button>
+    <div class="controls" id="decide" hidden>
+      <button class="pill primary big" id="keep" type="button">Desa-la ✓</button>
+      <button class="pill big" id="discard" type="button">No, gràcies</button>
+    </div>
+    <button class="pill" id="retry" type="button" hidden>Torna a desar</button>
+    <button class="pill" id="again" type="button" hidden>Torna a la càmera</button>
+  </div>
+  <p class="msg" id="msg"></p>
+</main>
+
+<button class="pill corner l" id="showBtn" type="button">▶ Visualització</button>
+<button class="pill corner r" id="gear" type="button" aria-expanded="false">Ajustos</button>
+
+<div class="panel" id="panel" hidden>
+  <h2>Ajustos</h2>
+  <label>Sensibilitat al verd <input type="range" id="sens" min="20" max="95" value="70"></label>
+  <label>Suavitat de la vora <input type="range" id="soft" min="5" max="80" value="35"></label>
+  <div class="row"><input type="checkbox" id="test"><label for="test">Prova el fons ara</label></div>
+  <div class="row"><input type="checkbox" id="mirror" checked><label for="mirror">Efecte mirall</label></div>
+  <button class="pill" id="reload" type="button">Recarrega els fons</button>
+  <button class="pill" id="fs" type="button">Pantalla completa</button>
+  <button class="pill primary" id="openCfg" type="button">Configuració</button>
+  <small id="bgStatus"></small>
+</div>
+
+<section class="config" id="config" hidden aria-labelledby="cfgTitle">
+  <div class="sheet">
+    <button class="close" id="cClose" type="button" aria-label="Tanca">×</button>
+    <h2 id="cfgTitle">Configuració</h2>
+    <p class="hint">Es guarda en aquest navegador. Les carpetes s'obren amb el compte de Google que tens obert: només funcionen les carpetes on aquest compte té accés.</p>
+    <fieldset>
+      <legend>1. Dona permís a Google (només el primer cop)</legend>
+      <div class="notice">
+        <span class="bang" aria-hidden="true">!</span>
+        <div>
+          <p><b>Abans de donar permís, llegeix això.</b></p>
+          <p><b>A què dones permís:</b> Google et dirà que l'aplicació podrà <i>veure, editar, crear i eliminar</i> fitxers del teu Google Drive i veure la teva adreça de correu. Google no permet demanar un permís més petit per treballar amb carpetes que ja tens. Tot i això, el fotomaton només:</p>
+          <ul>
+            <li>llegeix les imatges de la carpeta de fons i la música de la carpeta de música que tu indiquis;</li>
+            <li>llegeix les fotos i en crea de noves a la carpeta de fotos que tu indiquis;</li>
+            <li>no esborra ni modifica cap fitxer i no toca res fora d'aquestes carpetes.</li>
+          </ul>
+          <p><b>On es guarden les dades:</b> les fotos només es desen a la teva carpeta de Drive. Els enllaços de les carpetes es guarden només en aquest navegador. L'aplicació no guarda còpies ni dades enlloc més: ni a GitHub, ni a l'Apps Script, ni a cap altre servidor.</p>
+          <p><b>Pots retirar el permís</b> quan vulguis a myaccount.google.com/permissions.</p>
+          <p class="ai"><b>Sobre la intel·ligència artificial:</b> aquesta aplicació s'ha creat amb l'ajuda d'una IA (Claude), però <b>no fa servir cap IA per funcionar</b>. Les fotos i les dades no s'envien a cap servei d'IA.</p>
+        </div>
+      </div>
+      <p class="st" style="margin:0">S'obrirà una pestanya on Google et demanarà permís. Si surt «Google no ha verificat aquesta aplicació», clica <i>Configuració avançada</i> i continua. Quan acabis, tanca la pestanya i torna aquí.</p>
+      <a class="pill" id="cAuth" href="#" target="_blank" rel="noopener">Dona permís</a>
+      <details>
+        <summary class="st">Opcions avançades</summary>
+        <label>URL de l'Apps Script (acaba en /exec)<input id="cUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+        <label>Clau (només si n'has posat una a l'Apps Script)<input id="cKey" type="password" autocomplete="off"></label>
+      </details>
+    </fieldset>
+    <fieldset>
+      <legend>2. Carpetes de Drive (enganxa l'enllaç de cada carpeta)</legend>
+      <label>Carpeta d'on es carreguen els fons<input id="cFons" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off"><span class="st" id="sFons"></span></label>
+      <label>Carpeta on es desen les fotos<input id="cFotos" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off"><span class="st" id="sFotos"></span></label>
+      <label>Carpeta de la música (opcional)<input id="cMusica" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off"><span class="st" id="sMusica"></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>3. Visualització</legend>
+      <div class="two">
+        <label>Transició
+          <select id="cTrans">
+            <option value="fos">Fos suau</option>
+            <option value="llisca">Lliscament</option>
+            <option value="zoom">Zoom lent</option>
+          </select>
+        </label>
+        <label>Segons per foto<input id="cSecs" type="number" min="2" max="60" step="1"></label>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="pill" id="cTest" type="button">Comprova les carpetes</button>
+      <button class="pill primary" id="cSave" type="button">Desa i comença</button>
+    </div>
+  </div>
+</section>
+
+<section class="show" id="show" hidden data-t="fos">
+  <div class="showStage" id="showStage">
+    <div class="showLens">
+      <div class="slide" id="slideA"></div>
+      <div class="slide" id="slideB"></div>
+      <p class="showmsg" id="showMsg"></p>
+    </div>
+  </div>
+  <p class="song" id="song"></p>
+  <div class="showbar">
+    <button class="pill" id="shNext" type="button">Següent foto</button>
+    <button class="pill" id="shSong" type="button">Següent cançó</button>
+    <button class="pill" id="shMusic" type="button">Música: sí</button>
+    <button class="pill primary" id="shExit" type="button">Surt</button>
+  </div>
+</section>
+
+<div class="flash" id="flash"></div>
+<video id="video" autoplay playsinline muted hidden></video>
+<audio id="audio" preload="auto"></audio>
+
+<script>
+{
+  /* ===== Paràmetres fixos ===== */
+  const CONFIG = {
+    COUNT_FROM: 5,     // El compte enrere comença a 5
+    SHOW_BG_AT: 2,     // El fons apareix quan falten 2 segons
+    PHOTO_SIZE: 1080,  // Mida de la foto desada (px)
+    DISCARD_S: 20,     // Segons per decidir si es desa; després es descarta
+    REFRESH_S: 30      // Cada quants segons la visualització busca fotos noves
+  };
+
+  const $ = id => document.getElementById(id);
+  const video = $('video'), out = $('out'), photo = $('photo'), ph = $('ph'), count = $('count');
+  const shoot = $('shoot'), decide = $('decide'), again = $('again'), retry = $('retry');
+  const msg = $('msg'), strip = $('strip'), sub = $('sub');
+  const PREVIEW = 640;
+  const work = document.createElement('canvas');
+  const wctx = work.getContext('2d', { willReadFrequently: true });
+
+  /* ===== Configuració desada ===== */
+  // URL de l'Apps Script que surt ja posat a la configuració (així la gent només ha d'enganxar les carpetes)
+  const URL_PER_DEFECTE = 'https://script.google.com/macros/s/AKfycbxnAJJwBOOps5acZoHY2n0Qo2s4_ftFDybUS0fPKVSDG3b493ZKsMwl4PI4IwxcfvcS_Q/exec';
+  const cfg = { url: URL_PER_DEFECTE, key: '', fons: '', fotos: '', musica: '', trans: 'fos', secs: 5 };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem('fotomaton-config') || '{}')); } catch (e) {}
+  const saveCfg = () => { try { localStorage.setItem('fotomaton-config', JSON.stringify(cfg)); } catch (e) {} };
+
+  function folderId(s) {
+    s = (s || '').trim();
+    const m = s.match(/folders\/([\w-]+)/) || s.match(/[?&]id=([\w-]+)/);
+    if (m) return m[1];
+    return /^[\w-]{15,}$/.test(s) ? s : '';
+  }
+  const ready = () => cfg.url && folderId(cfg.fons) && folderId(cfg.fotos);
+
+  /* ===== Ajustos del croma ===== */
+  const settings = { sens: 70, soft: 35, mirror: true, test: false };
+  try { Object.assign(settings, JSON.parse(localStorage.getItem('fotomaton') || '{}')); } catch (e) {}
+  settings.test = false;
+  const saveSettings = () => { try { localStorage.setItem('fotomaton', JSON.stringify(settings)); } catch (e) {} };
+  $('sens').value = settings.sens; $('soft').value = settings.soft; $('mirror').checked = settings.mirror;
+  $('sens').addEventListener('input', e => { settings.sens = +e.target.value; saveSettings(); });
+  $('soft').addEventListener('input', e => { settings.soft = +e.target.value; saveSettings(); });
+  $('mirror').addEventListener('change', e => { settings.mirror = e.target.checked; saveSettings(); });
+  $('test').addEventListener('change', e => { settings.test = e.target.checked; });
+  $('gear').addEventListener('click', () => {
+    const p = $('panel'); p.hidden = !p.hidden; $('gear').setAttribute('aria-expanded', String(!p.hidden));
+  });
+  $('fs').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  });
+
+  /* ===== Connexió amb Apps Script ===== */
+  let cbN = 0;
+  function api(params, timeout = 90000) {
+    return new Promise((resolve, reject) => {
+      if (!cfg.url) return reject(new Error('falta l\'URL de l\'Apps Script'));
+      const cb = 'fmcb' + (++cbN) + '_' + Date.now();
+      const q = new URLSearchParams(Object.assign({}, params, { key: cfg.key, callback: cb }));
+      const s = document.createElement('script');
+      const timer = setTimeout(() => { done(); reject(new Error('temps esgotat')); }, timeout);
+      function done() { clearTimeout(timer); delete window[cb]; s.remove(); }
+      window[cb] = d => { done(); (d && d.error) ? reject(new Error(d.error)) : resolve(d); };
+      s.onerror = () => { done(); reject(new Error('no hi ha permís: clica «Dona permís» i comprova que tens obert el compte de Google correcte')); };
+      s.src = cfg.url.trim() + '?' + q.toString();
+      document.head.appendChild(s);
+    });
+  }
+
+  /* ===== Pantalla de configuració ===== */
+  const fields = { url: 'cUrl', key: 'cKey', fons: 'cFons', fotos: 'cFotos', musica: 'cMusica', trans: 'cTrans', secs: 'cSecs' };
+  function openConfig() {
+    for (const k in fields) $(fields[k]).value = cfg[k];
+    $('cAuth').href = cfg.url || '#';
+    ['sFons', 'sFotos', 'sMusica'].forEach(id => { $(id).textContent = ''; $(id).className = 'st'; });
+    $('panel').hidden = true;
+    $('config').hidden = false;
+    $('cUrl').focus();
+  }
+  function readConfig() {
+    const c = {};
+    for (const k in fields) c[k] = $(fields[k]).value.trim();
+    c.secs = Math.min(60, Math.max(2, parseInt(c.secs, 10) || 5));
+    return c;
+  }
+  function status(id, text, cls) { const el = $(id); el.textContent = text; el.className = 'st' + (cls ? ' ' + cls : ''); }
+
+  async function testFolders() {
+    Object.assign(cfg, readConfig());
+    const checks = [
+      ['fons', 'sFons', r => r.images + ' imatges'],
+      ['fotos', 'sFotos', r => r.images + ' fotos desades'],
+      ['musica', 'sMusica', r => r.audio + ' cançons']
+    ];
+    await Promise.all(checks.map(async ([k, st, desc]) => {
+      const id = folderId(cfg[k]);
+      if (!cfg[k]) { status(st, k === 'musica' ? 'Sense música' : 'Falta l\'enllaç de la carpeta', k === 'musica' ? '' : 'err'); return; }
+      if (!id) { status(st, '✗ Aquest enllaç no sembla d\'una carpeta de Drive', 'err'); return; }
+      status(st, 'Comprovant…');
+      try {
+        const r = await api({ action: 'info', folder: id }, 30000);
+        status(st, '✓ ' + r.name + ' · ' + desc(r), 'ok');
+      } catch (e) { status(st, '✗ ' + e.message, 'err'); }
+    }));
+  }
+
+  $('cTest').addEventListener('click', testFolders);
+  $('cUrl').addEventListener('input', e => { $('cAuth').href = e.target.value.trim() || '#'; });
+  $('cSave').addEventListener('click', () => {
+    Object.assign(cfg, readConfig());
+    saveCfg();
+    $('config').hidden = true;
+    loadBackgrounds();
+  });
+  $('cClose').addEventListener('click', () => { $('config').hidden = true; });
+  $('openCfg').addEventListener('click', openConfig);
+
+  /* ===== Bombetes ===== */
+  const stage = $('stage'), BULBS = 26, bulbs = [];
+  for (let i = 0; i < BULBS; i++) {
+    const b = document.createElement('span'); b.className = 'bulb';
+    const a = (i / BULBS) * Math.PI * 2;
+    b.style.left = (50 + 47 * Math.cos(a)) + '%'; b.style.top = (50 + 47 * Math.sin(a)) + '%';
+    stage.appendChild(b); bulbs.push(b);
+  }
+  // Llumetes al voltant del cercle de la visualització
+  const showStage = $('showStage'), SHOW_BULBS = 36;
+  for (let i = 0; i < SHOW_BULBS; i++) {
+    const b = document.createElement('span'); b.className = 'bulb';
+    const a = (i / SHOW_BULBS) * Math.PI * 2;
+    b.style.left = (50 + 48 * Math.cos(a)) + '%'; b.style.top = (50 + 48 * Math.sin(a)) + '%';
+    showStage.appendChild(b); bulbs.push(b);
+  }
+  let tick = 0, allOn = false;
+  setInterval(() => { tick++; bulbs.forEach((b, i) => b.classList.toggle('on', allOn || (i + tick) % 3 === 0)); }, 260);
+
+  /* ===== Fons ===== */
+  let backgrounds = [], choice = -1, current = null;
+
+  function demoBackgrounds() {
+    const make = (name, paint) => {
+      const c = document.createElement('canvas'); c.width = c.height = 1080;
+      paint(c.getContext('2d'), 1080);
+      return { name, img: c, thumb: c.toDataURL('image/jpeg', .6) };
+    };
+    return [
+      make('Posta de sol', (g, S) => {
+        const gr = g.createLinearGradient(0, 0, 0, S);
+        gr.addColorStop(0, '#ff5f6d'); gr.addColorStop(.6, '#ffc371'); gr.addColorStop(1, '#ff9a8b');
+        g.fillStyle = gr; g.fillRect(0, 0, S, S);
+        g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(S / 2, S * .62, S * .2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#7a1f3d'; g.fillRect(0, S * .72, S, S * .28);
+      }),
+      make('Nit d\'estrelles', (g, S) => {
+        const gr = g.createRadialGradient(S / 2, S / 2, 50, S / 2, S / 2, S * .8);
+        gr.addColorStop(0, '#3b2a7a'); gr.addColorStop(1, '#0b0620');
+        g.fillStyle = gr; g.fillRect(0, 0, S, S);
+        for (let i = 0; i < 260; i++) {
+          g.fillStyle = `rgba(255,${200 + Math.random() * 55 | 0},180,${Math.random()})`;
+          g.beginPath(); g.arc(Math.random() * S, Math.random() * S, Math.random() * 3 + .5, 0, Math.PI * 2); g.fill();
+        }
+      })
+    ];
+  }
+
+  const loadImage = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+  async function loadBackgrounds() {
+    const st = $('bgStatus');
+    const id = folderId(cfg.fons);
+    if (!cfg.url || !id) {
+      backgrounds = demoBackgrounds();
+      st.textContent = 'Fons de prova: falta la configuració.';
+    } else {
+      st.textContent = 'Carregant fons de Drive…';
+      try {
+        const j = await api({ action: 'backgrounds', folder: id });
+        const list = await Promise.all(j.backgrounds.map(async b => ({ name: String(b.name), img: await loadImage(b.data), thumb: b.data })));
+        if (!list.length) throw new Error('la carpeta de fons és buida');
+        backgrounds = list;
+        st.textContent = list.length + ' fons carregats de Drive.';
+      } catch (e) {
+        backgrounds = demoBackgrounds();
+        st.textContent = 'No s\'han pogut carregar els fons (' + e.message + '). Faig servir fons de prova.';
+      }
+    }
+    if (choice >= backgrounds.length) choice = -1;
+    renderStrip();
+  }
+
+  function renderStrip() {
+    strip.textContent = '';
+    const add = (idx, label, thumb) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'bgopt' + (choice === idx ? ' sel' : '');
+      b.title = label; b.setAttribute('aria-label', 'Fons: ' + label);
+      if (thumb) b.style.backgroundImage = 'url("' + thumb + '")'; else b.textContent = '?';
+      b.addEventListener('click', () => { choice = idx; renderStrip(); });
+      strip.appendChild(b);
+    };
+    add(-1, 'Sorpresa', null);
+    backgrounds.forEach((bg, i) => add(i, bg.name, bg.thumb));
+  }
+  const setStripDisabled = d => strip.querySelectorAll('button').forEach(b => b.disabled = d);
+  const pickBackground = () => backgrounds[choice >= 0 ? choice : Math.floor(Math.random() * backgrounds.length)] || null;
+  $('reload').addEventListener('click', loadBackgrounds);
+
+  /* ===== Croma ===== */
+  function chroma(d) {
+    const t0 = 100 - settings.sens, t1 = t0 + settings.soft;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const m = r > b ? r : b, diff = g - m;
+      if (diff <= 0) continue;
+      d[i + 1] = m;
+      if (diff >= t1) d[i + 3] = 0;
+      else if (diff > t0) d[i + 3] = 255 * (1 - (diff - t0) / (t1 - t0));
+    }
+  }
+  function drawCover(ctx, img, S) {
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    const k = Math.max(S / iw, S / ih), w = iw * k, h = ih * k;
+    ctx.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+  }
+  function compose(cv, S, bg) {
+    const w = video.videoWidth, h = video.videoHeight;
+    if (!w) return false;
+    if (cv.width !== S) { cv.width = S; cv.height = S; }
+    if (work.width !== S) { work.width = S; work.height = S; }
+    const s = Math.min(w, h);
+    wctx.setTransform(settings.mirror ? -1 : 1, 0, 0, 1, settings.mirror ? S : 0, 0);
+    wctx.drawImage(video, (w - s) / 2, (h - s) / 2, s, s, 0, 0, S, S);
+    wctx.setTransform(1, 0, 0, 1, 0, 0);
+    const ctx = cv.getContext('2d');
+    if (bg) {
+      const im = wctx.getImageData(0, 0, S, S);
+      chroma(im.data);
+      wctx.putImageData(im, 0, 0);
+      ctx.clearRect(0, 0, S, S);
+      drawCover(ctx, bg.img, S);
+    }
+    ctx.drawImage(work, 0, 0);
+    return true;
+  }
+
+  let keyOn = false, mode = 'live';
+  function loop() {
+    if (mode === 'live' && !show.on) {
+      const bg = keyOn ? current : (settings.test ? (backgrounds[choice] || backgrounds[0]) : null);
+      compose(out, PREVIEW, bg);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ===== Càmera ===== */
+  async function startCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      video.srcObject = stream;
+      await video.play();
+      ph.hidden = true;
+    } catch (e) {
+      shoot.disabled = true;
+      ph.innerHTML = '<div><b>Càmera no disponible</b>Comprova que has donat permís a la càmera i que la pàgina s\'obre des de GitHub Pages (https).</div>';
+    }
+  }
+
+  /* ===== Fer la foto ===== */
+  let lastPhoto = null, decideTimer = null;
+  function flash() { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+  function confetti() {
+    const colors = ['#ffcf4a', '#ff3d7f', '#fff7e8', '#38d0ff', '#7dff8a'];
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('i'); c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (1.8 + Math.random() * 1.8) + 's'; c.style.animationDelay = (Math.random() * .4) + 's';
+      document.body.appendChild(c); setTimeout(() => c.remove(), 4500);
+    }
+  }
+  function setMsg(text, cls) { msg.textContent = text; msg.className = 'msg' + (cls ? ' ' + cls : ''); }
+
+  async function takePhoto() {
+    if (mode !== 'live' || shoot.disabled) return;
+    mode = 'countdown';
+    shoot.disabled = true; setStripDisabled(true); setMsg('');
+    sub.textContent = 'Somriu…!';
+    current = pickBackground();
+    for (let n = CONFIG.COUNT_FROM; n >= 1; n--) {
+      if (n === CONFIG.SHOW_BG_AT) { keyOn = true; allOn = true; }
+      count.innerHTML = '<span>' + n + '</span>';
+      const t = performance.now();
+      while (performance.now() - t < 1000) { compose(out, PREVIEW, keyOn ? current : null); await new Promise(requestAnimationFrame); }
+    }
+    count.innerHTML = '';
+    const cap = document.createElement('canvas');
+    compose(cap, CONFIG.PHOTO_SIZE, current);
+    lastPhoto = cap.toDataURL('image/jpeg', 0.92);
+    keyOn = false; allOn = false;
+    showChoice();
+  }
+
+  function showChoice() {
+    mode = 'photo';
+    photo.src = lastPhoto; photo.hidden = false;
+    shoot.hidden = true; decide.hidden = false;
+    sub.textContent = 'T\'agrada? La vols desar?';
+    flash();
+    let left = CONFIG.DISCARD_S;
+    setMsg('Si no tries res, es descartarà en ' + left + ' s');
+    clearInterval(decideTimer);
+    decideTimer = setInterval(() => {
+      left--;
+      if (left <= 0) discardPhoto();
+      else setMsg('Si no tries res, es descartarà en ' + left + ' s');
+    }, 1000);
+  }
+
+  async function keepPhoto() {
+    clearInterval(decideTimer);
+    decide.hidden = true;
+    confetti();
+    if (await upload(lastPhoto)) setTimeout(backToLive, 1800);
+  }
+  function discardPhoto() {
+    clearInterval(decideTimer);
+    setMsg('');
+    backToLive();
+  }
+
+  function backToLive() {
+    clearInterval(decideTimer);
+    photo.hidden = true; decide.hidden = true; again.hidden = true; retry.hidden = true;
+    shoot.hidden = false; shoot.disabled = false; setStripDisabled(false);
+    sub.textContent = 'Tria un fons i prem el botó';
+    if (!msg.classList.contains('err')) setMsg('');
+    mode = 'live';
+  }
+
+  async function upload(dataUrl) {
+    retry.hidden = true; again.hidden = true;
+    const id = folderId(cfg.fotos);
+    if (!cfg.url || !id) { setMsg('Falta configurar la carpeta de fotos.', 'err'); again.hidden = false; return false; }
+    sub.textContent = 'Desant la foto…';
+    setMsg('Desant a Drive…');
+    try {
+      // mode no-cors: Google no deixa llegir la resposta, però la foto arriba igualment
+      await fetch(cfg.url.trim(), {
+        method: 'POST', mode: 'no-cors', credentials: 'include',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ key: cfg.key, folder: id, image: dataUrl })
+      });
+      sub.textContent = 'Foto desada!';
+      setMsg('Enviada a Drive ✓', 'ok');
+      return true;
+    } catch (e) {
+      setMsg('No s\'ha pogut desar (' + e.message + ').', 'err');
+      retry.hidden = false; again.hidden = false;
+      return false;
+    }
+  }
+
+  shoot.addEventListener('click', takePhoto);
+  $('keep').addEventListener('click', keepPhoto);
+  $('discard').addEventListener('click', discardPhoto);
+  again.addEventListener('click', backToLive);
+  retry.addEventListener('click', async () => { if (lastPhoto && await upload(lastPhoto)) setTimeout(backToLive, 1800); });
+
+  /* ===== Visualització ===== */
+  const showEl = $('show'), audio = $('audio');
+  const layers = [$('slideA'), $('slideB')];
+  const show = {
+    on: false, photos: [], queue: [], known: new Set(), cache: new Map(), timer: null, refresh: null,
+    pending: null, idx: 0, last: null, songs: [], songQ: [], music: true, songErrors: 0, audioUrl: null, nextSong: null
+  };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const showMsg = t => { $('showMsg').textContent = t; };
+
+  async function refreshPhotos() {
+    try {
+      const r = await api({ action: 'list', folder: folderId(cfg.fotos), type: 'image' }, 60000);
+      const fresh = r.files.filter(f => !show.known.has(f.id));
+      fresh.forEach(f => show.known.add(f.id));
+      show.photos = r.files;
+      // Les fotos noves surten aviat
+      if (show.photos.length > fresh.length) show.queue.unshift(...shuffle(fresh.map(f => f.id)));
+    } catch (e) {
+      if (!show.photos.length) showMsg('No s\'han pogut carregar les fotos (' + e.message + ')');
+    }
+  }
+
+  function takeId() {
+    if (!show.photos.length) return null;
+    if (!show.queue.length) {
+      show.queue = shuffle(show.photos.map(f => f.id));
+      if (show.queue.length > 1 && show.queue[0] === show.last) show.queue.push(show.queue.shift());
+    }
+    return show.queue.shift();
+  }
+
+  function getPhoto(id) {
+    if (show.cache.has(id)) return Promise.resolve(show.cache.get(id));
+    return api({ action: 'file', folder: folderId(cfg.fotos), id }).then(d => {
+      show.cache.set(id, d.data);
+      if (show.cache.size > 40) show.cache.delete(show.cache.keys().next().value);
+      return d.data;
+    });
+  }
+
+  function prefetch() {
+    const id = takeId();
+    show.pending = id ? getPhoto(id).then(data => ({ id, data })).catch(() => null) : null;
+  }
+
+  function displaySlide(src) {
+    const inc = layers[show.idx ^ 1], outg = layers[show.idx];
+    inc.style.transition = 'none';
+    inc.classList.remove('in', 'out');
+    inc.style.setProperty('--img', 'url("' + src + '")');
+    inc.style.setProperty('--dur', (cfg.secs + 2) + 's');
+    inc.style.zIndex = 2; outg.style.zIndex = 1;
+    void inc.offsetWidth;
+    inc.style.transition = '';
+    inc.classList.add('in');
+    if (outg.classList.contains('in')) { outg.classList.remove('in'); outg.classList.add('out'); }
+    show.idx ^= 1;
+  }
+
+  async function nextSlide() {
+    clearTimeout(show.timer);
+    if (!show.on) return;
+    if (!show.pending) prefetch();
+    const p = show.pending; show.pending = null;
+    const got = p ? await p : null;
+    if (!show.on) return;
+    if (got) { displaySlide(got.data); show.last = got.id; showMsg(''); }
+    else if (!show.photos.length) showMsg('Encara no hi ha fotos desades');
+    prefetch();
+    show.timer = setTimeout(nextSlide, cfg.secs * 1000);
+  }
+
+  /* Música */
+  const musicId = () => folderId(cfg.musica);
+  function fetchSong() {
+    if (!show.songQ.length) show.songQ = shuffle(show.songs.slice());
+    const s = show.songQ.shift();
+    return api({ action: 'file', folder: musicId(), id: s.id }, 180000)
+      .then(d => fetch(d.data).then(r => r.blob()).then(blob => ({ name: s.name, blob })));
+  }
+  async function playNextSong() {
+    if (!show.on || !show.music || !show.songs.length) return;
+    try {
+      const p = show.nextSong || fetchSong();
+      show.nextSong = null;
+      const song = await p;
+      if (!show.on || !show.music) return;
+      if (show.audioUrl) URL.revokeObjectURL(show.audioUrl);
+      show.audioUrl = URL.createObjectURL(song.blob);
+      audio.src = show.audioUrl;
+      await audio.play();
+      show.songErrors = 0;
+      $('song').textContent = '♪ ' + song.name.replace(/\.[^.]+$/, '');
+      show.nextSong = fetchSong();
+      show.nextSong.catch(() => {});
+    } catch (e) {
+      show.nextSong = null;
+      show.songErrors++;
+      $('song').textContent = 'Problema amb la música (' + e.message + ')';
+      if (show.songErrors < 3) setTimeout(playNextSong, 2000);
+    }
+  }
+  async function startMusic() {
+    if (!musicId()) { $('shMusic').hidden = true; $('shSong').hidden = true; return; }
+    $('shMusic').hidden = false; $('shSong').hidden = false;
+    if (!show.music) return;
+    if (!show.songs.length) {
+      $('song').textContent = 'Carregant música…';
+      try {
+        const r = await api({ action: 'list', folder: musicId(), type: 'audio' }, 60000);
+        show.songs = r.files;
+      } catch (e) { $('song').textContent = 'No s\'ha pogut carregar la música (' + e.message + ')'; return; }
+      if (!show.songs.length) { $('song').textContent = 'La carpeta de música és buida'; return; }
+    }
+    if (audio.src && audio.paused && audio.currentTime > 0 && !audio.ended) { audio.play().catch(() => {}); return; }
+    playNextSong();
+  }
+  audio.addEventListener('ended', playNextSong);
+
+  async function openShow() {
+    if (!cfg.url || !folderId(cfg.fotos)) { openConfig(); return; }
+    show.on = true;
+    showEl.dataset.t = cfg.trans || 'fos';
+    showEl.hidden = false;
+    layers.forEach(l => { l.classList.remove('in', 'out'); l.style.removeProperty('--img'); });
+    $('panel').hidden = true;
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    showMsg('Carregant fotos…');
+    $('song').textContent = '';
+    $('shMusic').textContent = 'Música: ' + (show.music ? 'sí' : 'no');
+    startMusic();
+    await refreshPhotos();
+    nextSlide();
+    show.refresh = setInterval(refreshPhotos, CONFIG.REFRESH_S * 1000);
+    poke();
+  }
+
+  function closeShow() {
+    if (!show.on) return;
+    show.on = false;
+    clearTimeout(show.timer); clearInterval(show.refresh);
+    show.pending = null;
+    audio.pause();
+    showEl.hidden = true;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+
+  let idleTimer = null;
+  function poke() {
+    showEl.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => showEl.classList.add('idle'), 2500);
+  }
+  showEl.addEventListener('mousemove', poke);
+  showEl.addEventListener('click', poke);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && show.on) closeShow(); });
+
+  $('showBtn').addEventListener('click', openShow);
+  $('shExit').addEventListener('click', closeShow);
+  $('shNext').addEventListener('click', nextSlide);
+  $('shSong').addEventListener('click', () => { audio.pause(); playNextSong(); });
+  $('shMusic').addEventListener('click', () => {
+    show.music = !show.music;
+    $('shMusic').textContent = 'Música: ' + (show.music ? 'sí' : 'no');
+    if (show.music) startMusic(); else audio.pause();
+  });
+
+  /* ===== Teclat ===== */
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, select, textarea, .panel') || !$('config').hidden) return;
+    if (show.on) {
+      if (e.code === 'Escape') closeShow();
+      else if (e.code === 'ArrowRight') nextSlide();
+      return;
+    }
+    if ((e.code === 'Space' || e.code === 'Enter') && mode === 'live') { e.preventDefault(); takePhoto(); }
+  });
+
+  /* ===== Inici ===== */
+  renderStrip();
+  if (ready()) loadBackgrounds(); else { loadBackgrounds(); openConfig(); }
+  startCamera();
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
